@@ -155,6 +155,343 @@ class CinemaApp extends StatelessWidget {
   }
 }
 
+class AuthResult {
+  const AuthResult({required this.name, required this.email});
+
+  final String name;
+  final String email;
+}
+
+class AuthPage extends StatefulWidget {
+  const AuthPage({super.key});
+
+  @override
+  State<AuthPage> createState() => _AuthPageState();
+}
+
+class _AuthPageState extends State<AuthPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _register = false;
+  bool _obscurePassword = true;
+  bool _rememberMe = true;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+
+    final email = _emailController.text.trim();
+    final name = _register
+        ? _nameController.text.trim()
+        : (email.contains('@') ? email.split('@').first : email);
+    Navigator.of(
+      context,
+    ).pop(AuthResult(name: name.isEmpty ? 'Cinema lover' : name, email: email));
+  }
+
+  InputDecoration _fieldDecoration({
+    required String label,
+    required IconData icon,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: _muted),
+      prefixIcon: Icon(icon, color: _muted, size: 20),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: const Color(0xFF191D22),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.white12),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _accent),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE57373)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFE57373)),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _background,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: _accent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.movie_filter_rounded,
+                          color: _background,
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      const Text(
+                        'NOIR',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 34),
+                  Text(
+                    _register ? 'Create account' : 'Welcome back',
+                    style: const TextStyle(
+                      fontSize: 34,
+                      height: 1.05,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _register
+                        ? 'Save films, ratings and watched movies.'
+                        : 'Sign in to continue your watchlist.',
+                    style: const TextStyle(color: _muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 26),
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: _surface,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _authModeButton(
+                            label: 'Login',
+                            selected: !_register,
+                            onTap: () => setState(() => _register = false),
+                          ),
+                        ),
+                        Expanded(
+                          child: _authModeButton(
+                            label: 'Register',
+                            selected: _register,
+                            onTap: () => setState(() => _register = true),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        if (_register) ...[
+                          TextFormField(
+                            controller: _nameController,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: _fieldDecoration(
+                              label: 'Full name',
+                              icon: Icons.person_outline_rounded,
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Enter your name';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        TextFormField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: _fieldDecoration(
+                            label: 'Email',
+                            icon: Icons.mail_outline_rounded,
+                          ),
+                          validator: (value) {
+                            final email = value?.trim() ?? '';
+                            if (email.isEmpty) return 'Enter your email';
+                            if (!email.contains('@') || !email.contains('.')) {
+                              return 'Enter a valid email';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          autofillHints: const [AutofillHints.password],
+                          decoration: _fieldDecoration(
+                            label: 'Password',
+                            icon: Icons.lock_outline_rounded,
+                            suffix: IconButton(
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: _muted,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Enter your password';
+                            }
+                            if (_register && value.length < 6) {
+                              return 'Use at least 6 characters';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        if (!_register)
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _rememberMe,
+                                activeColor: _accent,
+                                side: const BorderSide(color: Colors.white38),
+                                onChanged: (value) => setState(
+                                  () => _rememberMe = value ?? false,
+                                ),
+                              ),
+                              const Text(
+                                'Remember me',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const Spacer(),
+                              TextButton(
+                                onPressed: () {},
+                                child: const Text(
+                                  'Forgot password?',
+                                  style: TextStyle(color: _accent),
+                                ),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _submit,
+                            style: FilledButton.styleFrom(
+                              foregroundColor: _background,
+                              backgroundColor: _accent,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              _register ? 'Create account' : 'Login',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => setState(() => _register = !_register),
+                      child: Text(
+                        _register
+                            ? 'Already have an account? Login'
+                            : 'New to Noir? Create account',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _authModeButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          color: selected ? _accent : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? _background : _muted,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class CinemaHome extends StatefulWidget {
   const CinemaHome({super.key});
 
@@ -170,6 +507,26 @@ class _CinemaHomeState extends State<CinemaHome> {
   final Set<String> _watchlist = {};
   final Set<String> _watched = {};
   final Map<String, int> _ratings = {};
+  String? _accountName;
+  String? _accountEmail;
+
+  Future<void> _openAuth() async {
+    final result = await Navigator.of(context)
+        .push<AuthResult>(MaterialPageRoute(builder: (_) => const AuthPage()));
+    if (result != null && mounted) {
+      setState(() {
+        _accountName = result.name;
+        _accountEmail = result.email;
+      });
+    }
+  }
+
+  void _signOut() {
+    setState(() {
+      _accountName = null;
+      _accountEmail = null;
+    });
+  }
 
   List<Movie> get _filteredMovies {
     final movies = _movies.where((movie) {
@@ -291,6 +648,23 @@ class _CinemaHomeState extends State<CinemaHome> {
               children: [
                 _topBar(),
                 const SizedBox(height: 26),
+                if (_accountName == null) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const Key('homeLoginRegister'),
+                      onPressed: _openAuth,
+                      icon: const Icon(Icons.login_rounded),
+                      label: const Text('Login / Register'),
+                      style: FilledButton.styleFrom(
+                        foregroundColor: _background,
+                        backgroundColor: _accent,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 _featuredCard(featured),
                 const SizedBox(height: 27),
                 _sectionHeading('Trending now', 'TOP PICKS'),
@@ -453,7 +827,7 @@ class _CinemaHomeState extends State<CinemaHome> {
   }
 
   Widget _buildProfile() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,14 +851,17 @@ class _CinemaHomeState extends State<CinemaHome> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Cinema lover',
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
+                Text(
+                  _accountName ?? 'Cinema lover',
+                  style: const TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Your personal movie corner',
-                  style: TextStyle(color: _muted),
+                Text(
+                  _accountEmail ?? 'Your personal movie corner',
+                  style: const TextStyle(color: _muted),
                 ),
               ],
             ),
@@ -507,6 +884,35 @@ class _CinemaHomeState extends State<CinemaHome> {
             ),
           ),
           const SizedBox(height: 20),
+          if (_accountName == null)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _openAuth,
+                icon: const Icon(Icons.login_rounded),
+                label: const Text('Login / Register'),
+                style: FilledButton.styleFrom(
+                  foregroundColor: _background,
+                  backgroundColor: _accent,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _signOut,
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Sign out'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white70,
+                  side: const BorderSide(color: Colors.white24),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text(
@@ -576,15 +982,29 @@ class _CinemaHomeState extends State<CinemaHome> {
           },
           icon: const Icon(Icons.search_rounded, color: Colors.white70),
         ),
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: const Color(0xFF262B30),
-            borderRadius: BorderRadius.circular(12),
+        if (_accountName == null)
+          TextButton(
+            key: const Key('topBarLogin'),
+            onPressed: _openAuth,
+            style: TextButton.styleFrom(
+              foregroundColor: _accent,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: const Text(
+              'LOGIN',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+              ),
+            ),
+          )
+        else
+          IconButton(
+            tooltip: 'Profile',
+            onPressed: () => setState(() => _tab = 4),
+            icon: const Icon(Icons.person_rounded, size: 19, color: _accent),
           ),
-          child: const Icon(Icons.person_rounded, size: 19, color: _accent),
-        ),
       ],
     );
   }

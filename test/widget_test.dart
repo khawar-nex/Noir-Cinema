@@ -97,4 +97,48 @@ void main() {
     expect(find.text('Spider-Man: Across the Spider-Verse'), findsOneWidget);
     expect(find.text('Newest'), findsOneWidget);
   });
+
+  testWidgets('registers and signs out from the profile', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Login / Register'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Register').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full name'),
+      'Ali Khan',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'ali@example.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'secret123',
+    );
+    await tester.tap(find.text('Create account').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ali Khan'), findsOneWidget);
+    expect(find.text('ali@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cinema lover'), findsOneWidget);
+  });
+
+  testWidgets('shows login page from the home top bar', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+
+    expect(find.text('LOGIN'), findsOneWidget);
+    await tester.tap(find.text('LOGIN'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Register'), findsWidgets);
+  });
 }
