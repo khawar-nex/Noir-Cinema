@@ -1,0 +1,100 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:flutter_application_1/main.dart';
+
+void main() {
+  testWidgets('browses films and filters explore results', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+
+    expect(find.text('NOIR'), findsOneWidget);
+    expect(find.text('Trending now'), findsOneWidget);
+
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find your next\nfavorite film.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Oppenheimer');
+    await tester.pumpAndSettle();
+    expect(find.text('Oppenheimer'), findsNWidgets(2));
+    expect(find.text('Interstellar'), findsNothing);
+  });
+
+  testWidgets('adds a film to the watchlist from its details', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+
+    await tester.tap(find.text('Explore film'));
+    await tester.pumpAndSettle();
+    expect(find.text('CINEMA SPOTLIGHT'), findsOneWidget);
+    await tester.tap(find.text('My list').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('My list').first);
+    await tester.pumpAndSettle();
+    expect(find.text('1 film saved for later'), findsOneWidget);
+    expect(find.text('Dune: Part Two'), findsOneWidget);
+  });
+
+  testWidgets('opens the selected movie trailer', (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    String? openedUrl;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'launch') {
+        openedUrl = (call.arguments as Map<Object?, Object?>)['url'] as String;
+        return true;
+      }
+      return null;
+    });
+
+    await tester.pumpWidget(const CinemaApp());
+    await tester.tap(find.text('Explore film'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Watch trailer'));
+    await tester.pumpAndSettle();
+
+    expect(openedUrl, 'https://www.youtube.com/watch?v=Way9Dexny3w');
+    expect(find.text('CINEMA SPOTLIGHT'), findsNothing);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      null,
+    );
+  });
+
+  testWidgets('rates a film and adds it to watched movies', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+    await tester.tap(find.text('Explore film'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Rate 4 stars'));
+    await tester.pumpAndSettle();
+    expect(find.text('4 / 5'), findsOneWidget);
+
+    await tester.tap(find.text('Mark as watched'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove from watched'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('CINEMA SPOTLIGHT'))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Watched'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 film watched'), findsOneWidget);
+    expect(find.text('Dune: Part Two'), findsOneWidget);
+  });
+
+  testWidgets('sorts Explore films by release date', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Sort movies'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Newest'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Spider-Man: Across the Spider-Verse'), findsOneWidget);
+    expect(find.text('Newest'), findsOneWidget);
+  });
+}
