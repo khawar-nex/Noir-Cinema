@@ -63,6 +63,61 @@ void main() {
     );
   });
 
+  testWidgets('opens booking page and confirms selected seats', (tester) async {
+    await tester.pumpWidget(const CinemaApp());
+
+    await tester.tap(find.text('Explore film'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Book tickets'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Book tickets'), findsOneWidget);
+    expect(find.text('Dune: Part Two'), findsOneWidget);
+    expect(find.text('Rs. 700 / ticket'), findsOneWidget);
+    await tester.ensureVisible(find.text('Rs. 1,000 / ticket'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rs. 1,000 / ticket'), findsOneWidget);
+    await tester.ensureVisible(find.text('Rs. 1,300 / ticket'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rs. 1,300 / ticket'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('seat-A1')));
+    await tester.tap(find.byKey(const Key('seat-C1')));
+    await tester.tap(find.byKey(const Key('seat-F1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rs. 3,000'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Checkout'), findsOneWidget);
+    await tester.tap(find.text('Pay Rs. 3,000'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your name'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('checkout-name')), 'Ali Khan');
+    await tester.enterText(
+      find.byKey(const Key('checkout-email')),
+      'ali@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('checkout-address')),
+      '123 Main Street, Lahore',
+    );
+    await tester.enterText(
+      find.byKey(const Key('checkout-card-number')),
+      '4242424242424242',
+    );
+    await tester.enterText(find.byKey(const Key('checkout-expiry')), '12/29');
+    await tester.enterText(find.byKey(const Key('checkout-cvv')), '123');
+    tester.binding.focusManager.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pay Rs. 3,000'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Booking confirmed'), findsOneWidget);
+    expect(find.textContaining('no actual charge was made'), findsOneWidget);
+  });
+
   testWidgets('rates a film and adds it to watched movies', (tester) async {
     await tester.pumpWidget(const CinemaApp());
     await tester.tap(find.text('Explore film'));

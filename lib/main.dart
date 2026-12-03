@@ -162,6 +162,729 @@ class AuthResult {
   final String email;
 }
 
+class BookingPage extends StatefulWidget {
+  const BookingPage({super.key, required this.movie});
+
+  final Movie movie;
+
+  @override
+  State<BookingPage> createState() => _BookingPageState();
+}
+
+class _BookingPageState extends State<BookingPage> {
+  final List<String> _dates = ['TODAY', 'FRI 4', 'SAT 5', 'SUN 6'];
+  final List<String> _showTimes = [
+    '12:30 PM',
+    '3:45 PM',
+    '7:15 PM',
+    '10:30 PM',
+  ];
+  int _dateIndex = 0;
+  int _timeIndex = 2;
+  final Set<String> _selectedSeats = {};
+
+  static const _tierPrices = {'Silver': 700, 'Gold': 1000, 'Platinum': 1300};
+
+  String _tierForSeat(String seat) {
+    return switch (seat[0]) {
+      'A' || 'B' => 'Silver',
+      'C' || 'D' => 'Gold',
+      _ => 'Platinum',
+    };
+  }
+
+  int _priceForSeat(String seat) => _tierPrices[_tierForSeat(seat)]!;
+
+  int get _total =>
+      _selectedSeats.fold(0, (total, seat) => total + _priceForSeat(seat));
+
+  String _formatPrice(int price) {
+    return price.toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => ',',
+    );
+  }
+
+  void _toggleSeat(String seat) {
+    setState(() {
+      if (_selectedSeats.contains(seat)) {
+        _selectedSeats.remove(seat);
+      } else if (_selectedSeats.length < 8) {
+        _selectedSeats.add(seat);
+      }
+    });
+  }
+
+  void _continueToCheckout() {
+    if (_selectedSeats.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Select at least one seat')));
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CheckoutPage(
+          movie: widget.movie,
+          date: _dates[_dateIndex],
+          showtime: _showTimes[_timeIndex],
+          seats: _selectedSeats.toList()..sort(),
+          total: _total,
+          formattedTotal: _formatPrice(_total),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _background,
+        elevation: 0,
+        title: Text(
+          'Book tickets',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.movie.title,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${widget.movie.genre} • ${widget.movie.duration} • ${widget.movie.rating}',
+                      style: const TextStyle(color: _muted),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'DATE',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 62,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _dates.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 9),
+                        itemBuilder: (context, index) {
+                          final selected = index == _dateIndex;
+                          return InkWell(
+                            onTap: () => setState(() => _dateIndex = index),
+                            borderRadius: BorderRadius.circular(12),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              width: 76,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: selected ? _accent : _surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: selected ? _accent : Colors.white12,
+                                ),
+                              ),
+                              child: Text(
+                                _dates[index],
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: selected
+                                      ? _background
+                                      : Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'SHOWTIME',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: List.generate(_showTimes.length, (index) {
+                        final selected = index == _timeIndex;
+                        return ChoiceChip(
+                          label: Text(_showTimes[index]),
+                          selected: selected,
+                          onSelected: (_) => setState(() => _timeIndex = index),
+                          selectedColor: _accent,
+                          backgroundColor: _surface,
+                          side: const BorderSide(color: Colors.white12),
+                          labelStyle: TextStyle(
+                            color: selected ? _background : Colors.white70,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          showCheckmark: false,
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 28),
+                    Center(
+                      child: Container(
+                        width: 150,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _accent,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _accent.withValues(alpha: 0.25),
+                              blurRadius: 14,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Center(
+                      child: Text(
+                        'SCREEN',
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: 9,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _seatMap(),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _seatLegend(Colors.white24, 'Available'),
+                        const SizedBox(width: 16),
+                        _seatLegend(_accent, 'Selected'),
+                        const SizedBox(width: 16),
+                        _seatLegend(const Color(0xFF4B5056), 'Reserved'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              decoration: const BoxDecoration(
+                color: _surface,
+                border: Border(top: BorderSide(color: Colors.white10)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _selectedSeats.isEmpty
+                              ? 'Select seats'
+                              : '${_selectedSeats.length} seat${_selectedSeats.length == 1 ? '' : 's'}',
+                          style: const TextStyle(color: _muted, fontSize: 11),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Rs. ${_formatPrice(_total)}',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: _continueToCheckout,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _accent,
+                        foregroundColor: _background,
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                      ),
+                      child: const Text(
+                        'Continue',
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _seatMap() {
+    const reserved = {'A3', 'A4', 'B6', 'C2', 'D5', 'D6', 'E1'};
+
+    return Column(
+      children: [
+        _seatTier('Silver', ['A', 'B'], reserved),
+        const SizedBox(height: 14),
+        _seatTier('Gold', ['C', 'D'], reserved),
+        const SizedBox(height: 14),
+        _seatTier('Platinum', ['E', 'F'], reserved),
+      ],
+    );
+  }
+
+  Widget _seatTier(String tier, List<String> rows, Set<String> reserved) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Text(
+              tier.toUpperCase(),
+              style: const TextStyle(
+                color: _accent,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              'Rs. ${_formatPrice(_tierPrices[tier]!)} / ticket',
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (final row in rows) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 18,
+                child: Text(
+                  row,
+                  style: const TextStyle(color: _muted, fontSize: 11),
+                ),
+              ),
+              for (var column = 1; column <= 8; column++) ...[
+                if (column == 5) const SizedBox(width: 10),
+                _seatButton('$row$column', reserved.contains('$row$column')),
+              ],
+              const SizedBox(width: 18),
+            ],
+          ),
+          if (row != rows.last) const SizedBox(height: 7),
+        ],
+      ],
+    );
+  }
+
+  Widget _seatButton(String seat, bool reserved) {
+    final selected = _selectedSeats.contains(seat);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: InkWell(
+        key: Key('seat-$seat'),
+        onTap: reserved ? null : () => _toggleSeat(seat),
+        borderRadius: BorderRadius.circular(7),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: reserved
+                ? const Color(0xFF4B5056)
+                : selected
+                ? _accent
+                : Colors.white24,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          ),
+          child: Text(
+            seat.substring(1),
+            style: TextStyle(
+              color: selected ? _background : Colors.white60,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _seatLegend(Color color, String label) {
+    return Row(
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 9)),
+      ],
+    );
+  }
+}
+
+class CheckoutPage extends StatefulWidget {
+  const CheckoutPage({
+    super.key,
+    required this.movie,
+    required this.date,
+    required this.showtime,
+    required this.seats,
+    required this.total,
+    required this.formattedTotal,
+  });
+
+  final Movie movie;
+  final String date;
+  final String showtime;
+  final List<String> seats;
+  final int total;
+  final String formattedTotal;
+
+  @override
+  State<CheckoutPage> createState() => _CheckoutPageState();
+}
+
+class _CheckoutPageState extends State<CheckoutPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  String? _requiredValue(String? value, String field) {
+    if (value == null || value.trim().isEmpty) return 'Enter your $field';
+    return null;
+  }
+
+  String? _validateEmail(String? value) {
+    final requiredError = _requiredValue(value, 'email');
+    if (requiredError != null) return requiredError;
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value!.trim())) {
+      return 'Enter a valid email address';
+    }
+    return null;
+  }
+
+  String? _validateCardNumber(String? value) {
+    final digits = value?.replaceAll(RegExp(r'\D'), '') ?? '';
+    if (digits.length != 16) return 'Enter a 16-digit card number';
+    return null;
+  }
+
+  String? _validateExpiry(String? value) {
+    if (value == null || !RegExp(r'^(0[1-9]|1[0-2])\/\d{2}$').hasMatch(value)) {
+      return 'Use MM/YY format';
+    }
+    return null;
+  }
+
+  String? _validateCvv(String? value) {
+    if (value == null || !RegExp(r'^\d{3,4}$').hasMatch(value)) {
+      return 'Enter a valid CVV';
+    }
+    return null;
+  }
+
+  void _pay() {
+    if (!_formKey.currentState!.validate()) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Booking confirmed'),
+        content: Text(
+          '${widget.movie.title}\n${widget.date} • ${widget.showtime}\nSeats: ${widget.seats.join(', ')}\nTotal: Rs. ${widget.formattedTotal}\n\nDemo payment complete; no actual charge was made.',
+          style: const TextStyle(height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+            child: const Text('DONE', style: TextStyle(color: _accent)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: _muted),
+      prefixIcon: Icon(icon, color: _muted, size: 20),
+      filled: true,
+      fillColor: const Color(0xFF191D22),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.white12),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Colors.white12),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _accent),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _background,
+        title: const Text(
+          'Checkout',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Your details',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: BoxDecoration(
+                          color: _surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.movie.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              '${widget.date} • ${widget.showtime} • Seats ${widget.seats.join(', ')}',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Total  Rs. ${widget.formattedTotal}',
+                              style: const TextStyle(
+                                color: _accent,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      TextFormField(
+                        key: const Key('checkout-name'),
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _fieldDecoration(
+                          'Full name',
+                          Icons.person_outline_rounded,
+                        ),
+                        validator: (value) {
+                          final error = _requiredValue(value, 'name');
+                          if (error != null) return error;
+                          if (value!.trim().length < 2) {
+                            return 'Enter your full name';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('checkout-email'),
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: _fieldDecoration(
+                          'Email address',
+                          Icons.email_outlined,
+                        ),
+                        validator: _validateEmail,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('checkout-address'),
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 2,
+                        maxLines: 3,
+                        decoration: _fieldDecoration(
+                          'Billing address',
+                          Icons.location_on_outlined,
+                        ),
+                        validator: (value) {
+                          final error = _requiredValue(
+                            value,
+                            'billing address',
+                          );
+                          if (error != null) return error;
+                          if (value!.trim().length < 8) {
+                            return 'Enter a complete billing address';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Card payment',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Demo checkout only. Card details are not saved and no real payment is processed.',
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const Key('checkout-card-number'),
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(16),
+                        ],
+                        decoration: _fieldDecoration(
+                          'Card number',
+                          Icons.credit_card_rounded,
+                        ),
+                        validator: _validateCardNumber,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              key: const Key('checkout-expiry'),
+                              keyboardType: TextInputType.datetime,
+                              decoration: _fieldDecoration(
+                                'Expiry (MM/YY)',
+                                Icons.calendar_month_outlined,
+                              ),
+                              validator: _validateExpiry,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextFormField(
+                              key: const Key('checkout-cvv'),
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(4),
+                              ],
+                              decoration: _fieldDecoration(
+                                'CVV',
+                                Icons.lock_outline_rounded,
+                              ),
+                              validator: _validateCvv,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                decoration: const BoxDecoration(
+                  color: _surface,
+                  border: Border(top: BorderSide(color: Colors.white10)),
+                ),
+                child: FilledButton.icon(
+                  onPressed: _pay,
+                  icon: const Icon(Icons.lock_rounded),
+                  label: Text('Pay Rs. ${widget.formattedTotal}'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _accent,
+                    foregroundColor: _background,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -1756,6 +2479,27 @@ class _CinemaHomeState extends State<CinemaHome> {
                 const SizedBox(height: 8),
                 _watchedControl(movie, setModalState),
                 const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => BookingPage(movie: movie),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.confirmation_number_outlined),
+                    label: const Text('Book tickets'),
+                    style: FilledButton.styleFrom(
+                      foregroundColor: _background,
+                      backgroundColor: _accent,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
